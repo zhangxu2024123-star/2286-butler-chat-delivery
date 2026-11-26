@@ -1,0 +1,65 @@
+== butler_sessions ==
+                                                                                      Table "public.butler_sessions"
+     Column      |           Type           | Collation | Nullable |           Default           | Storage  | Compression | Stats target |                          Description                           
+-----------------+--------------------------+-----------+----------+-----------------------------+----------+-------------+--------------+----------------------------------------------------------------
+ id              | uuid                     |           | not null | gen_random_uuid()           | plain    |             |              | 
+ org_id          | uuid                     |           | not null |                             | plain    |             |              | 
+ site_id         | uuid                     |           |          |                             | plain    |             |              | 
+ created_at      | timestamp with time zone |           | not null | now()                       | plain    |             |              | 
+ created_by      | uuid                     |           |          |                             | plain    |             |              | 
+ updated_at      | timestamp with time zone |           | not null | now()                       | plain    |             |              | 
+ deleted_at      | timestamp with time zone |           |          |                             | plain    |             |              | 
+ member_id       | uuid                     |           | not null |                             | plain    |             |              | 
+ entry_page      | character varying(255)   |           | not null |                             | extended |             |              | 发起对话时所在页面路径，如 pages/event/detail
+ entry_context   | jsonb                    |           | not null | '{}'::jsonb                 | extended |             |              | 页面上下文，只存 event_id / resource_id 这类标识，不存页面正文
+ status          | character varying(16)    |           | not null | 'active'::character varying | extended |             |              | 
+ last_message_at | timestamp with time zone |           |          |                             | plain    |             |              | 
+ handoff_id      | uuid                     |           |          |                             | plain    |             |              | 转人工后关联的交接单；本单不建该表，先留字段
+Indexes:
+    "butler_sessions_pkey" PRIMARY KEY, btree (id)
+    "ix_butler_sessions_member_created" btree (member_id, created_at)
+    "uq_butler_sessions_member_active" UNIQUE, btree (member_id) WHERE status::text = 'active'::text AND deleted_at IS NULL
+Check constraints:
+    "ck_butler_sessions_entry_context_object" CHECK (jsonb_typeof(entry_context) = 'object'::text)
+    "ck_butler_sessions_entry_page_not_blank" CHECK (length(btrim(entry_page::text)) > 0)
+    "ck_butler_sessions_status" CHECK (status::text = ANY (ARRAY['active'::character varying, 'closed'::character varying]::text[]))
+Referenced by:
+    TABLE "butler_messages" CONSTRAINT "fk_butler_messages_session" FOREIGN KEY (session_id) REFERENCES butler_sessions(id) ON DELETE CASCADE
+Access method: heap
+
+
+== butler_messages ==
+                                                                          Table "public.butler_messages"
+      Column       |           Type           | Collation | Nullable |      Default      | Storage  | Compression | Stats target |                   Description                   
+-------------------+--------------------------+-----------+----------+-------------------+----------+-------------+--------------+-------------------------------------------------
+ id                | uuid                     |           | not null | gen_random_uuid() | plain    |             |              | 
+ org_id            | uuid                     |           | not null |                   | plain    |             |              | 
+ site_id           | uuid                     |           |          |                   | plain    |             |              | 
+ created_at        | timestamp with time zone |           | not null | now()             | plain    |             |              | 
+ created_by        | uuid                     |           |          |                   | plain    |             |              | 
+ updated_at        | timestamp with time zone |           | not null | now()             | plain    |             |              | 
+ deleted_at        | timestamp with time zone |           |          |                   | plain    |             |              | 
+ session_id        | uuid                     |           | not null |                   | plain    |             |              | 
+ role              | character varying(16)    |           | not null |                   | extended |             |              | 
+ content           | text                     |           | not null |                   | extended |             |              | 消息正文，不超过 2000 字（char_length 计）
+ source_type       | character varying(16)    |           | not null |                   | extended |             |              | 
+ review_status     | character varying(16)    |           | not null |                   | extended |             |              | 
+ reviewed_by       | uuid                     |           |          |                   | plain    |             |              | 
+ reviewed_at       | timestamp with time zone |           |          |                   | plain    |             |              | 
+ citations         | jsonb                    |           | not null | '[]'::jsonb       | extended |             |              | 引用的知识条目：[{"id": "...", "title": "..."}]
+ visible_to_member | boolean                  |           | not null | false             | plain    |             |              | 
+Indexes:
+    "butler_messages_pkey" PRIMARY KEY, btree (id)
+    "ix_butler_messages_review_created" btree (review_status, created_at)
+    "ix_butler_messages_session_created" btree (session_id, created_at)
+Check constraints:
+    "ck_butler_messages_ai_draft_needs_review" CHECK (source_type::text <> 'ai_draft'::text OR (review_status::text = ANY (ARRAY['approved'::character varying, 'edited'::character varying]::text[])) OR visible_to_member = false)
+    "ck_butler_messages_citations_array" CHECK (jsonb_typeof(citations) = 'array'::text)
+    "ck_butler_messages_content_len" CHECK (char_length(content) >= 1 AND char_length(content) <= 2000)
+    "ck_butler_messages_review_status" CHECK (review_status::text = ANY (ARRAY['not_required'::character varying, 'pending'::character varying, 'approved'::character varying, 'rejected'::character varying, 'edited'::character varying]::text[]))
+    "ck_butler_messages_role" CHECK (role::text = ANY (ARRAY['member'::character varying, 'butler'::character varying, 'system'::character varying]::text[]))
+    "ck_butler_messages_source_type" CHECK (source_type::text = ANY (ARRAY['kb_answer'::character varying, 'ai_draft'::character varying, 'staff_reply'::character varying, 'system'::character varying]::text[]))
+Foreign-key constraints:
+    "fk_butler_messages_session" FOREIGN KEY (session_id) REFERENCES butler_sessions(id) ON DELETE CASCADE
+Access method: heap
+

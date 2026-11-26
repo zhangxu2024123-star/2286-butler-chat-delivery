@@ -1,0 +1,12 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/ops/d2286
+configfile: pytest.ini
+testpaths: tests
+collected 44 items
+
+tests/test_constraints.py ............................                   [ 63%]
+tests/test_index.py ....                                                 [ 72%]
+tests/test_migration.py ............                                     [100%]
+
+============================= 44 passed in 10.65s ==============================

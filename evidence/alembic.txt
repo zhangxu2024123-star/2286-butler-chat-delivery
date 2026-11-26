@@ -1,0 +1,37 @@
+== alembic downgrade base ==
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running downgrade 20261126_01 -> , 创建管家对话两表：butler_sessions / butler_messages
+
+-- downgrade 后的表（应无 butler_*）--
+            List of relations
+ Schema |      Name       | Type  | Owner 
+--------+-----------------+-------+-------
+ public | alembic_version | table | ops
+(1 row)
+
+
+== alembic upgrade head ==
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 20261126_01, 创建管家对话两表：butler_sessions / butler_messages
+
+-- upgrade 后的表（应有 butler_messages / butler_sessions）--
+            List of relations
+ Schema |      Name       | Type  | Owner 
+--------+-----------------+-------+-------
+ public | alembic_version | table | ops
+ public | butler_messages | table | ops
+ public | butler_sessions | table | ops
+(3 rows)
+
+
+== alembic current ==
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+20261126_01 (head)
+
+== alembic check ==
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+No new upgrade operations detected.
